@@ -109,6 +109,55 @@ Conferir sempre o relatório de contraste que o `gerar.py` imprime: se os
 números de um tema mudarem de um dia para o outro, foi o app-leitura que
 mudou.
 
+## Três unidades, três papéis
+
+O `base.css` mede cada coisa na unidade do papel dela. Não misturar:
+
+| Unidade | O que é | Para quê |
+| --- | --- | --- |
+| `rem` | a letra do aparelho × o A−/A+ | o TEXTO: tamanho de letra e o que precisa caber um número desenhado nela |
+| `--u` | a letra do aparelho, SEM o A+ | a MOLDURA: barra, cabeçalho, painéis |
+| `--m` | acompanha a letra até o dobro, depois para | o RESPIRO: margem, recuo, vão entre blocos |
+
+**A barra não engrossa** — regra do Pedra Angular (2026-10-11) e do
+Historinhas (2026-11-13), trazida para cá em 2026-11-14. Com a letra grande,
+a barra tomava o campo de leitura que a pessoa aumentou a letra para ter.
+Medido em 375 px de largura, com a letra em 18, 36, 74 e 256 px: a barra tem
+61 px nas quatro, e nenhuma página rola de lado.
+
+O que sustenta o "nenhuma página rola de lado": `overflow-wrap:anywhere` no
+texto; filho de grade e de fila com `min-width:0`; título com teto pela
+largura da tela (`min(…, max(1.15rem, 13vw))`); e, na lista de serviços e nos
+passos, uma consulta de CONTÊINER em `rem` — que, ao contrário da consulta de
+mídia, enxerga a letra escolhida — sobe o número para cima do texto quando a
+letra é grande. Peça nova de sítio deve seguir a mesma tabela: se medir
+margem em `rem`, a letra de 256 px vira 900 px de vazio.
+
+## As escolhas de leitura — iguais às do Pedra Angular
+
+O painel **Aparência** tem os cinco grupos do `ThemeDialog.tsx` do
+app-leitura, na mesma ordem, com os mesmos nomes, valores e explicações:
+
+| Grupo | Opções | Onde mora o valor |
+| --- | --- | --- |
+| Cores | os nove temas, na ordem do app (contraste máximo primeiro) | lidos do `styles.css` |
+| Fonte de leitura | Atkinson · Serifada (Cardo) · OpenDyslexic | `[data-fonte]` no `base.css` |
+| Peso da letra | Fina 0,02 · Média 1 · Grossa 2 (pixels FÍSICOS) | `casca.js` divide pelo `devicePixelRatio` |
+| Espaço entre letras | 0 · 0,06em · 0,12em (palavra: o triplo) | `[data-espaco]` |
+| Espaço entre linhas | 1,2 · 1,4 · 1,7 · 2,2 | `[data-entrelinha]` |
+
+Mais o A−/A+: de 12 a 256 px, passo 1,125, sobre a base de 18.
+
+Cada escolha é um atributo no `<html>`; o padrão de cada grupo vem escrito lá
+pelo `gerar.py` (`data-<grupo>-padrao`). As escolhas valem para `main` e para
+o rodapé — nunca para a moldura.
+
+**Grava só na escolha.** Abrir o sítio não grava nada no navegador; "Restaurar
+o padrão" APAGA as chaves em vez de gravar o padrão por cima. Assim um padrão
+novo alcança quem nunca mexeu — o app-leitura pagou por fazer o contrário com
+o peso da letra. Se o app-leitura ganhar uma escolha nova ou mudar um valor,
+trazer para cá: é para um leitor reconhecer o painel de um no outro.
+
 ## O que a ferramenta garante em todo sítio
 
 Barra Angular Φ · A− · A+ · Ξ na mesma ordem; nove temas lidos do

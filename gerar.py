@@ -46,6 +46,8 @@ APP_LEITURA = FERRAMENTA.parent / "app-leitura"
 # Definidos em main(), a partir de --sitio.
 SITIO = CONTEUDO = PECAS = SAIDA = LOCAL_CSS = LOCAL_JS = IMAGENS = Path()
 MARCA_SVG = ""   # pecas/marca.svg do sítio, inline ao lado do nome
+# O <html> nasce com os padrões escritos: é deles que o casca.js parte.
+ATRIBUTOS_LEITURA = ""
 TEMA_PADRAO = ""  # o tema com que o sítio abre; decidido em main()
 STYLES = APP_LEITURA / "src" / "styles.css"
 FONTES_ORIGEM = APP_LEITURA / "public" / "fonts"
@@ -58,7 +60,7 @@ GUARDA = "atelie"
 # página /acessibilidade afirma, e ela não pode mentir.
 ESPEC = {
     "corpo_base": "18 pixels (112,5% da letra do aparelho)",
-    "entrelinha": "1,6",
+    "entrelinha": "1,7",
     "medida": "cerca de 70 caracteres",
 }
 
@@ -67,20 +69,54 @@ ESPEC = {
 # Os nove temas — lidos, nunca redigitados (mesmo método do Pórtico)
 # --------------------------------------------------------------------------
 
-# A lista é a do app-leitura. QUAL deles é o padrão não mora aqui: no
-# app-leitura é o que está em :root (sem bloco próprio); em cada sítio é o
-# que o sítio escolher em [marca] tema_padrao.
+# A lista e a ORDEM são as do app-leitura (ThemeDialog.tsx): primeiro os pares
+# clássicos de baixa visão, depois os de conforto, por último o decorativo.
+# Quem precisa de contraste pega os primeiros, sem ler rótulo nenhum.
+# QUAL deles é o padrão não mora aqui: no app-leitura é o que está em :root;
+# em cada sítio é o que o sítio escolher em [marca] tema_padrao.
 TEMAS = [
-    ("sepia", "Sépia", None),
     ("claro", "Preto sobre branco", None),
     ("escuro", "Branco sobre preto", None),
     ("amarelo", "Amarelo sobre preto", None),
     ("verde", "Verde sobre preto", None),
-    ("azul-noite", "Azul-noite", "pensado para protanomalia"),
+    ("amarelo-azul", "Amarelo sobre azul", None),
+    ("sepia", "Sépia", None),
+    ("azul-noite", "Azul-noite", None),
     ("azul-petroleo", "Azul-petróleo", None),
     ("pergaminho", "Pergaminho", None),
-    ("amarelo-azul", "Amarelo sobre azul", None),
 ]
+
+# As escolhas de leitura — as mesmas do Pedra Angular, com os mesmos nomes,
+# os mesmos valores e as mesmas explicações (app-leitura/src/lib/i18n.ts).
+# Os VALORES moram no casca/base.css ([data-entrelinha=…] etc.) e no
+# casca/casca.js (o peso, que depende da tela); aqui só os rótulos.
+# Quem lê num sítio do Ateliê reconhece o painel do app, e vice-versa.
+FONTES_LEITURA = [
+    ("atkinson", "Atkinson Hyperlegible", "Traço uniforme e letras bem diferentes entre si. "
+     "Ajuda quando as letras parecem colar ou embaralhar.", "'Atkinson Hyperlegible'"),
+    ("cardo", "Serifada", "Desenho clássico de livro, com traço fino e grosso.", "'Cardo'"),
+    ("opendyslexic", "OpenDyslexic", "Base das letras mais pesada, contra a troca de b/d e p/q.",
+     "'OpenDyslexic'"),
+]
+FONTE_PADRAO = "atkinson"
+PESOS = [
+    ("fino", "Fina", "O traço da letra como ela foi desenhada."),
+    ("medio", "Média", "Um pouco mais de tinta, para quem acha a Fina leve."),
+    ("grosso", "Grossa", "Devolve o traço fino que some quando a vista borra."),
+]
+ESPACOS = [
+    ("normal", "Normal", "Como a fonte foi desenhada."),
+    ("amplo", "Amplo", "Descola as letras umas das outras."),
+    ("muito-amplo", "Muito amplo", "Para quando cada letra invade a vizinha."),
+]
+ENTRELINHAS = [
+    ("minima", "Mínima", "Mais texto por tela. Para quem lê de perto, com letra pequena."),
+    ("compacta", "Compacta", "Um pouco mais junto que o padrão."),
+    ("normal", "Normal", "O padrão."),
+    ("ampla", "Ampla", "Separa bem, quando uma linha parece cair sobre a outra."),
+]
+# grupo → (atributo no <html>, valor padrão)
+PADROES_LEITURA = {"fonte": FONTE_PADRAO, "peso": "fino", "espaco": "normal", "entrelinha": "normal"}
 
 TOKEN = re.compile(
     r"^\s*(--color-[\w-]+|--hl-[\w-]+|--shadow-color|--ui-foco|color-scheme)\s*:\s*([^;]+);"
@@ -588,7 +624,7 @@ def barra_e_cabecalho(pagina, paginas, ctx) -> str:
     <span class="espaco"></span>
     <button id="btn-menos" class="ui-botao-barra so-com-js" type="button" aria-label="Diminuir letra">A&minus;</button>
     <button id="btn-mais" class="ui-botao-barra so-com-js" type="button" aria-label="Aumentar letra">A+</button>
-    <button id="btn-tema" class="ui-botao-barra so-com-js" type="button" aria-label="Tema e fonte"
+    <button id="btn-tema" class="ui-botao-barra so-com-js" type="button" aria-label="Aparência: cores, fonte e espaçamento"
             aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">◐</span><span class="rotulo">Tema</span></button>
     <span class="espaco"></span>
     <button id="btn-xi" class="ui-botao-barra ui-botao-barra--grego so-com-js" type="button"
@@ -653,16 +689,25 @@ def paineis(paginas, pagina, ctx) -> str:
         + "</span></button>"
         for c, nome, d in ((c, n, "padrão" if c == TEMA_PADRAO else d) for c, n, d in TEMAS)
     )
-    fontes = "".join(
-        f'<button class="opcao" type="button" data-escolha-fonte="{c}" aria-pressed="false">'
-        f'<span class="amostra" style="font-family:{fam}" aria-hidden="true">Aa</span>'
-        f'<span>{nome}<span class="opcao-dica">{dica}</span></span></button>'
-        for c, nome, dica, fam in [
-            ("atkinson", "Atkinson Hyperlegible", "padrão · letras que não se confundem", "'Atkinson Hyperlegible'"),
-            ("cardo", "Cardo", "serifada, de livro", "'Cardo'"),
-            ("opendyslexic", "OpenDyslexic", "base pesada, contra troca de b/d", "'OpenDyslexic'"),
-        ]
-    )
+    def grupo(nome, opcoes, padrao, amostra=None):
+        botoes = []
+        for item in opcoes:
+            chave, rotulo, dica = item[0], item[1], item[2]
+            if chave == padrao:
+                dica = "Padrão. " + dica if dica != "O padrão." else dica
+            desenho = amostra(item) if amostra else ""
+            botoes.append(
+                f'<button class="opcao" type="button" data-escolha-{nome}="{chave}" aria-pressed="false">'
+                f'{desenho}<span>{html.escape(rotulo)}'
+                f'<span class="opcao-dica">{html.escape(dica)}</span></span></button>')
+        return f'<div class="opcoes">{"".join(botoes)}</div>'
+
+    fontes = grupo("fonte", FONTES_LEITURA, FONTE_PADRAO, lambda it: (
+        f'<span class="amostra" style="font-family:{it[3]}" aria-hidden="true">Aa</span>'))
+    pesos = grupo("peso", PESOS, "fino", lambda it: (
+        f'<span class="amostra amostra-peso" data-amostra-peso="{it[0]}" aria-hidden="true">Aa</span>'))
+    espacos = grupo("espaco", ESPACOS, "normal")
+    entrelinhas = grupo("entrelinha", ENTRELINHAS, "normal")
 
     def painel(ident, titulo, corpo):
         return (f'<dialog class="painel" id="{ident}" aria-labelledby="tit-{ident}">'
@@ -673,9 +718,21 @@ def paineis(paginas, pagina, ctx) -> str:
     return "\n".join([
         painel("painel-mapa", "Φ · Mapa do site", f'<ul class="painel-lista">{mapa}</ul>'),
         painel("painel-sumario", "Ξ · Nesta página", '<ul class="painel-lista" id="lista-sumario"></ul>'),
-        painel("painel-tema", "Tema e fonte",
+        painel("painel-tema", "Aparência",
                f'<p class="painel-grupo">Cores</p><div class="opcoes">{temas}</div>'
-               f'<p class="painel-grupo">Fonte do texto</p><div class="opcoes">{fontes}</div>'
+               '<p class="painel-nota">Esquemas de alto contraste para baixa visão. Os primeiros '
+               'são os de contraste máximo; depois, os de conforto para leitura longa.</p>'
+               f'<p class="painel-grupo">Fonte de leitura</p>{fontes}'
+               f'<p class="painel-grupo">Peso da letra</p>{pesos}'
+               '<p class="painel-nota">Mais grossa costuma ler melhor em tela; mais fina cansa '
+               'menos no fundo branco.</p>'
+               f'<p class="painel-grupo">Espaço entre letras</p>{espacos}'
+               '<p class="painel-nota">Afastar as letras ajuda quando elas parecem coladas ou '
+               'invadindo umas às outras — comum no astigmatismo. O espaço entre palavras '
+               'acompanha, para a palavra não se desmanchar.</p>'
+               f'<p class="painel-grupo">Espaço entre linhas</p>{entrelinhas}'
+               '<p class="painel-nota">Linhas mais afastadas ajudam quando a linha de cima parece '
+               'cair sobre a de baixo, ou quando o texto embaralha ao mudar de linha.</p>'
                '<button class="botao-2" type="button" id="btn-restaurar">Restaurar o padrão</button>'),
     ])
 
@@ -709,11 +766,18 @@ def dados_estruturados(neg) -> str:
     return '<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False) + "</script>"
 
 
-CABECA_JS = ("(function(){var r=document.documentElement;r.classList.add('js');try{"
-             f"var t=localStorage.getItem('{GUARDA}:tema');if(t)r.setAttribute('data-theme',t);"
-             f"var f=localStorage.getItem('{GUARDA}:fonte');if(f)r.setAttribute('data-fonte',f);"
-             f"var e=localStorage.getItem('{GUARDA}:escala');if(e)r.style.setProperty('--escala',e);"
-             "}catch(x){}})();")
+# Roda no <head>, antes da primeira pintura: sem isto a página piscaria no
+# padrão e só depois pularia para a escolha de quem lê.
+CABECA_JS = (
+    "(function(){var r=document.documentElement;r.classList.add('js');try{"
+    f"var g=function(k){{return localStorage.getItem('{GUARDA}:'+k)}};"
+    "var t=g('tema');if(t)r.setAttribute('data-theme',t);"
+    "['fonte','peso','espaco','entrelinha'].forEach(function(k){var v=g(k);if(v)r.setAttribute('data-'+k,v)});"
+    "var e=g('escala');if(e)r.style.setProperty('--escala',e);"
+    "}catch(x){}"
+    "var p={fino:.02,medio:1,grosso:2}[r.getAttribute('data-peso')];"
+    "if(p)r.style.setProperty('--traco',(p/(window.devicePixelRatio||1))+'px');"
+    "})();")
 
 
 def montar_pagina(pagina, paginas, negocio, blocos, pendencias, hoje, extras) -> str:
@@ -737,7 +801,7 @@ def montar_pagina(pagina, paginas, negocio, blocos, pendencias, hoje, extras) ->
                   '<meta name="twitter:card" content="summary_large_image">')
     local_js = (f'<script src="{pre}local.js" defer></script>' if extras["tem_local_js"] else "")
     return f"""<!doctype html>
-<html lang="pt-BR" data-theme="{extras['tema_padrao']}" data-tema-padrao="{extras['tema_padrao']}" data-fonte="atkinson">
+<html lang="pt-BR" data-theme="{extras['tema_padrao']}" data-tema-padrao="{extras['tema_padrao']}" {ATRIBUTOS_LEITURA}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -812,6 +876,9 @@ def main():
     if tema_padrao not in {c for c, _, _ in TEMAS}:
         sys.exit(f"ERRO: [marca] tema_padrao = '{tema_padrao}' não é um dos nove temas.")
     TEMA_PADRAO = tema_padrao
+    global ATRIBUTOS_LEITURA
+    ATRIBUTOS_LEITURA = " ".join(
+        f'data-{k}="{v}" data-{k}-padrao="{v}"' for k, v in PADROES_LEITURA.items())
     medicoes = medir_temas(temas)
     hoje = date.today().strftime("%d/%m/%Y")
     # As peças do sítio viram marcadores: pecas/figura-lente.html → {{figura_lente}}

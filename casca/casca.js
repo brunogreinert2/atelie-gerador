@@ -1,42 +1,89 @@
-/* Ateliê — o conforto, comum aos sítios da família. Sem este arquivo o site continua inteiro:
-   texto, links e botões de agendar funcionam; somem só A−/A+, Ξ e o painel
-   de tema (e Φ volta a ser um link para o mapa no rodapé). */
+/* Ateliê — o conforto, comum aos sítios da família. Sem este arquivo o site
+   continua inteiro: texto, links e botões funcionam; somem só A−/A+, Ξ e o
+   painel de aparência (e Φ volta a ser um link para o mapa no rodapé).
+
+   As escolhas de leitura são as do Pedra Angular — mesmos nomes, mesmos
+   valores (app-leitura/src/components/ThemeDialog.tsx). Os valores moram no
+   base.css, por atributo no <html>; aqui só se troca o atributo. */
 (function () {
   'use strict';
   var raiz = document.documentElement;
   raiz.classList.add('js');
 
   var GUARDA = 'atelie:';
-  function ler(k, padrao) { try { var v = localStorage.getItem(GUARDA + k); return v === null ? padrao : v; } catch (e) { return padrao; } }
+  function ler(k) { try { return localStorage.getItem(GUARDA + k); } catch (e) { return null; } }
   function gravar(k, v) { try { localStorage.setItem(GUARDA + k, v); } catch (e) {} }
-  function marcar(sel, attr, valor) {
-    document.querySelectorAll(sel).forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.getAttribute(attr) === valor));
+  function esquecer(k) { try { localStorage.removeItem(GUARDA + k); } catch (e) {} }
+
+  /* ---- os grupos de escolha: tema, fonte, peso, espaço, entrelinha ----
+     Cada um é um atributo no <html>. O PADRÃO vem escrito no próprio <html>
+     pelo gerar.py (data-<grupo>-padrao), porque é decisão de cada sítio.
+
+     GRAVA SÓ NA ESCOLHA. Aplicar o padrão ao abrir não é escolher: se o
+     padrão fosse gravado na primeira visita, um padrão novo nunca alcançaria
+     quem já abriu o site uma vez. (O Pedra Angular pagou por isso com o peso
+     da letra, em outubro de 2026.) */
+  var GRUPOS = {
+    tema: 'data-theme',
+    fonte: 'data-fonte',
+    peso: 'data-peso',
+    espaco: 'data-espaco',
+    entrelinha: 'data-entrelinha'
+  };
+  function padrao(grupo) {
+    return raiz.getAttribute('data-' + grupo + '-padrao') || '';
+  }
+  function marcar(grupo, valor) {
+    document.querySelectorAll('[data-escolha-' + grupo + ']').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-escolha-' + grupo) === valor));
     });
   }
 
-  /* ---- tema e fonte (o <head> já aplicou antes da pintura; aqui só sincroniza) ---- */
-  function porTema(t) { raiz.setAttribute('data-theme', t); gravar('tema', t); marcar('[data-escolha-tema]', 'data-escolha-tema', t); }
-  function porFonte(f) { raiz.setAttribute('data-fonte', f); gravar('fonte', f); marcar('[data-escolha-fonte]', 'data-escolha-fonte', f); }
-  /* O tema com que o sítio abre é decisão dele: vem escrito no <html>. */
-  var TEMA_PADRAO = raiz.getAttribute('data-tema-padrao') || 'claro';
-  porTema(ler('tema', TEMA_PADRAO));
-  porFonte(ler('fonte', 'atkinson'));
+  /* O peso é contorno em pixels FÍSICOS do aparelho: 0,02 (um fio invisível,
+     que só existe para a letra ser desenhada sempre pelo mesmo caminho), 1 ou
+     2. Em em, o mesmo traço arredondava ora para 1, ora para 2 pixels, e o
+     texto saía em faixas. Ver PESOS no ThemeDialog.tsx. */
+  var PIXELS_DO_PESO = { fino: 0.02, medio: 1, grosso: 2 };
+  function aplicarPeso() {
+    var px = PIXELS_DO_PESO[raiz.getAttribute('data-peso')];
+    if (px === undefined) px = PIXELS_DO_PESO.fino;
+    raiz.style.setProperty('--traco', (px / (window.devicePixelRatio || 1)) + 'px');
+  }
+  // Trocar de monitor ou dar zoom muda quantos pixels físicos cabem num ponto.
+  window.addEventListener('resize', aplicarPeso);
 
-  /* ---- A− e A+: multiplicador sobre a letra do aparelho, nunca px fixo ---- */
-  var MIN = 0.7, MAX = 8, PASSO = 1.125;
-  var escala = parseFloat(ler('escala', '1'));
+  function aplicar(grupo, valor) {
+    raiz.setAttribute(GRUPOS[grupo], valor);
+    if (grupo === 'peso') aplicarPeso();
+    marcar(grupo, valor);
+  }
+  function escolher(grupo, valor) { gravar(grupo, valor); aplicar(grupo, valor); }
+
+  Object.keys(GRUPOS).forEach(function (grupo) {
+    // O <head> já aplicou a escolha antes da pintura; aqui só se sincroniza.
+    aplicar(grupo, ler(grupo) || padrao(grupo));
+    document.querySelectorAll('[data-escolha-' + grupo + ']').forEach(function (b) {
+      b.addEventListener('click', function () { escolher(grupo, b.getAttribute('data-escolha-' + grupo)); });
+    });
+  });
+
+  /* ---- A− e A+: multiplicador sobre a letra do aparelho, nunca px fixo ----
+     Os limites são os do Pedra Angular: de 12 a 256 px, sobre a base de 18.
+     Só o texto cresce. A barra, o cabeçalho e os painéis ficam do tamanho
+     que têm (unidade --u no base.css): a barra não engrossa. */
+  var BASE_PX = 18, MIN = 12 / BASE_PX, MAX = 256 / BASE_PX, PASSO = 1.125;
+  var escala = parseFloat(ler('escala') || '1');
   if (!isFinite(escala)) escala = 1;
   var aviso = document.getElementById('aviso-corpo');
-  function porEscala(v, anunciar) {
+  function aplicarEscala(v, anunciar) {
     escala = Math.min(MAX, Math.max(MIN, Math.round(v * 1000) / 1000));
     raiz.style.setProperty('--escala', String(escala));
-    gravar('escala', String(escala));
     if (anunciar && aviso) aviso.textContent = 'Letra em ' + Math.round(escala * 100) + ' por cento';
   }
-  porEscala(escala, false);
-  document.getElementById('btn-menos').addEventListener('click', function () { porEscala(escala / PASSO, true); });
-  document.getElementById('btn-mais').addEventListener('click', function () { porEscala(escala * PASSO, true); });
+  function escolherEscala(v) { aplicarEscala(v, true); gravar('escala', String(escala)); }
+  aplicarEscala(escala, false);
+  document.getElementById('btn-menos').addEventListener('click', function () { escolherEscala(escala / PASSO); });
+  document.getElementById('btn-mais').addEventListener('click', function () { escolherEscala(escala * PASSO); });
 
   /* ---- painéis ---- */
   function abrir(d, botao) {
@@ -81,13 +128,11 @@
     abrir(dlgSumario, this);
   });
 
-  document.querySelectorAll('[data-escolha-tema]').forEach(function (b) {
-    b.addEventListener('click', function () { porTema(b.getAttribute('data-escolha-tema')); });
-  });
-  document.querySelectorAll('[data-escolha-fonte]').forEach(function (b) {
-    b.addEventListener('click', function () { porFonte(b.getAttribute('data-escolha-fonte')); });
-  });
+  /* Restaurar ESQUECE as escolhas, em vez de gravar o padrão por cima: quem
+     restaurou volta a acompanhar o padrão do sítio, se ele mudar um dia. */
   document.getElementById('btn-restaurar').addEventListener('click', function () {
-    porTema(TEMA_PADRAO); porFonte('atkinson'); porEscala(1, true);
+    Object.keys(GRUPOS).forEach(function (grupo) { esquecer(grupo); aplicar(grupo, padrao(grupo)); });
+    esquecer('escala');
+    aplicarEscala(1, true);
   });
 })();
