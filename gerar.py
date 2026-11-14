@@ -13,7 +13,10 @@ O sítio entrega:
   negocio.toml       dados do negócio + a tabela [marca]
   pecas/*.html       blocos próprios, chamados por {{nome_da_peca}} no .md
   pecas/icone.svg    o ícone da aba (opcional)
+  pecas/marca.svg    o desenho da marca, ao lado do nome (opcional)
+  imagens/           fotos e figuras, copiadas como estão (opcional)
   casca/local.css    CSS só daquele sítio (opcional)
+  casca/local.js     JavaScript só daquele sítio (opcional)
 
 A ferramenta entrega:
   casca/base.css     a aparência comum
@@ -41,7 +44,9 @@ CASCA = FERRAMENTA / "casca"
 APP_LEITURA = FERRAMENTA.parent / "app-leitura"
 
 # Definidos em main(), a partir de --sitio.
-SITIO = CONTEUDO = PECAS = SAIDA = LOCAL_CSS = Path()
+SITIO = CONTEUDO = PECAS = SAIDA = LOCAL_CSS = LOCAL_JS = IMAGENS = Path()
+MARCA_SVG = ""   # pecas/marca.svg do sítio, inline ao lado do nome
+TEMA_PADRAO = ""  # o tema com que o sítio abre; decidido em main()
 STYLES = APP_LEITURA / "src" / "styles.css"
 FONTES_ORIGEM = APP_LEITURA / "public" / "fonts"
 
@@ -62,8 +67,11 @@ ESPEC = {
 # Os nove temas — lidos, nunca redigitados (mesmo método do Pórtico)
 # --------------------------------------------------------------------------
 
+# A lista é a do app-leitura. QUAL deles é o padrão não mora aqui: no
+# app-leitura é o que está em :root (sem bloco próprio); em cada sítio é o
+# que o sítio escolher em [marca] tema_padrao.
 TEMAS = [
-    ("sepia", "Sépia", "padrão"),
+    ("sepia", "Sépia", None),
     ("claro", "Preto sobre branco", None),
     ("escuro", "Branco sobre preto", None),
     ("amarelo", "Amarelo sobre preto", None),
@@ -97,28 +105,44 @@ def tokens(bloco: str) -> dict[str, str]:
 
 
 def ler_temas() -> dict[str, dict[str, str]]:
+    """Lê os temas do styles.css do app-leitura, sem supor qual é o padrão.
+
+    Lá, o tema padrão não tem bloco [data-theme]: mora no :root. Já foi o
+    sépia, virou o claro em outubro de 2026 — e ler "o :root é o sépia" pela
+    posição teria publicado o sítio com as cores trocadas. Então a regra é
+    medida, não suposta: o tema SEM bloco próprio é o que está no :root. Se
+    não houver exatamente um, a geração para.
+    """
     if not STYLES.exists():
         sys.exit(f"ERRO: não achei {STYLES} — os temas vêm de lá.")
     css = STYLES.read_text(encoding="utf-8")
-    temas = {"sepia": tokens(extrair_bloco(css, ":root {"))}
-    for chave, _, _ in TEMAS[1:]:
+    raiz = tokens(extrair_bloco(css, ":root {"))
+    if "--color-bg" not in raiz:
+        sys.exit("ERRO: o :root do styles.css não tem --color-bg; o formato mudou.")
+    temas, sem_bloco = {}, []
+    for chave, _, _ in TEMAS:
         t = tokens(extrair_bloco(css, f"[data-theme='{chave}'] {{"))
-        if not t:
-            print(f"AVISO: tema '{chave}' não encontrado no styles.css", file=sys.stderr)
-            continue
-        temas[chave] = {**temas["sepia"], **t}
+        if t:
+            temas[chave] = {**raiz, **t}
+        else:
+            sem_bloco.append(chave)
+    if len(sem_bloco) != 1:
+        sys.exit("ERRO: esperava exatamente um tema sem bloco [data-theme] no styles.css "
+                 f"(o padrão do app, que mora no :root); achei {sem_bloco or 'nenhum'}. "
+                 "A lista TEMAS ou o styles.css mudou — conferir antes de gerar.")
+    temas[sem_bloco[0]] = raiz
+    temas["_padrao_do_app"] = sem_bloco[0]
     temas["_manchas"] = extrair_bloco(css, "[data-theme='pergaminho'] body {")
     return temas
 
 
-def css_dos_temas(temas) -> str:
+def css_dos_temas(temas, padrao: str) -> str:
     def decl(d):
         return "\n".join(f"  {k}: {v};" for k, v in d.items())
     partes = ["/* Os nove temas, lidos de app-leitura/src/styles.css pelo gerar.py. Não editar aqui. */",
-              ":root,\n[data-theme='sepia'] {\n" + decl(temas["sepia"]) + "\n}"]
-    for chave, _, _ in TEMAS[1:]:
-        if chave in temas:
-            partes.append(f"[data-theme='{chave}'] {{\n" + decl(temas[chave]) + "\n}")
+              f"/* Padrão deste sítio: {padrao} */\n:root {{\n" + decl(temas[padrao]) + "\n}"]
+    for chave, _, _ in TEMAS:
+        partes.append(f"[data-theme='{chave}'] {{\n" + decl(temas[chave]) + "\n}")
     if temas["_manchas"].strip():
         partes.append("[data-theme='pergaminho'] body {" + temas["_manchas"] + "}")
     return "\n\n".join(partes)
@@ -341,6 +365,11 @@ class Contexto:
         return f'<mark class="pendente">[a preencher: {html.escape(campo)}]</mark>'
 
     def campo(self, nome):
+        if nome == "raiz":   # caminho relativo até a raiz, para peças com <img>
+            return self.pre
+        if nome == "mapa" and self.negocio.get("mapa_link"):
+            return (f'<a href="{html.escape(self.negocio["mapa_link"])}" rel="noopener">'
+                    "Abrir no mapa</a>")
         if nome == "mapa":
             end = self.negocio.get("endereco", "")
             if not end:
@@ -385,6 +414,8 @@ class Contexto:
         if destino.startswith("/"):
             caminho, _, ancora = destino.partition("#")
             rel = "" if caminho == "/" else caminho.strip("/") + "/"
+            if "." in caminho.rsplit("/", 1)[-1]:   # é arquivo (imagem), não rota
+                rel = caminho.strip("/")
             alvo = (self.pre + rel) if rel or self.pre != "./" else "./"
             return alvo + (f"#{ancora}" if ancora else "")
         return destino
@@ -425,6 +456,8 @@ def inline(texto: str, ctx: Contexto) -> str:
 
 
 ITEM = re.compile(r"^(\s*)([-*]|\d+\.)\s+(.*)$")
+# ![texto alternativo](/imagens/arquivo.jpg "legenda opcional"), sozinha na linha
+FIGURA = re.compile(r'^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$')
 TITULO = re.compile(r"^(#{1,4})\s+(.*?)(?:\s+\{#([\w-]+)\})?\s*$")
 
 
@@ -434,7 +467,7 @@ def md_para_html(texto: str, ctx: Contexto) -> str:
 
     def comeca_bloco(s):
         return (not s or s.startswith(":::") or s.startswith("#") or s.startswith("<")
-                or s.startswith(">") or ITEM.match(s) is not None)
+                or s.startswith(">") or s.startswith("![") or ITEM.match(s) is not None)
 
     while i < n:
         s = linhas[i].strip()
@@ -460,7 +493,17 @@ def md_para_html(texto: str, ctx: Contexto) -> str:
             continue
         mb = re.fullmatch(r"\{\{(\w+)\}\}", s)
         if mb and mb.group(1) in ctx.blocos:
-            saida.append(ctx.blocos[mb.group(1)])
+            # A peça pode usar os mesmos marcadores do .md ({{raiz}}, {{whatsapp}}…)
+            saida.append(re.sub(r"\{\{(\w+)\}\}", lambda m: ctx.campo(m.group(1)),
+                                ctx.blocos[mb.group(1)]))
+            i += 1
+            continue
+        mf = FIGURA.match(s)
+        if mf:
+            alt, src, legenda = mf.groups()
+            cap = f"<figcaption>{inline(legenda, ctx)}</figcaption>" if legenda else ""
+            saida.append(f'<figure><img src="{html.escape(ctx.href(src))}" '
+                         f'alt="{html.escape(alt)}" loading="lazy" decoding="async">{cap}</figure>')
             i += 1
             continue
         if s.startswith("<"):
@@ -522,8 +565,8 @@ def marca_html(ctx) -> str:
     m = ctx.negocio.get("marca", {})
     destaque = html.escape(m.get("palavra_destaque", ctx.negocio["nome"]))
     resto = html.escape(m.get("palavra_resto", ""))
-    return (f'<a class="marca" href="{ctx.href("/")}"><em>{destaque}</em>'
-            + (f" {resto}" if resto else "") + "</a>")
+    return (f'<a class="marca" href="{ctx.href("/")}">{MARCA_SVG}<span><em>{destaque}</em>'
+            + (f" {resto}" if resto else "") + "</span></a>")
 
 
 def barra_e_cabecalho(pagina, paginas, ctx) -> str:
@@ -570,6 +613,7 @@ def rodape(paginas, pagina, ctx, hoje, tem_acessibilidade) -> str:
         f'{html.escape(p["menu"])}</a></li>' for p in paginas
     )
     neg = ctx.negocio
+    horario = f"<p>{html.escape(neg['horarios'])}</p>" if neg.get("horarios") else ""
     colofao_link = (f' · <a href="{ctx.href("/acessibilidade")}">como este site foi feito</a>'
                     if tem_acessibilidade else "")
     return f"""<footer class="rodape">
@@ -588,6 +632,7 @@ def rodape(paginas, pagina, ctx, hoje, tem_acessibilidade) -> str:
       <p>{ctx.campo('email')}</p>
       <p>{ctx.campo('endereco')}<br>{html.escape(neg['cidade'])}/{html.escape(neg['uf'])}</p>
       <p>{ctx.campo('instagram')}</p>
+      {horario}
     </div>
   </div>
   <p class="colofao">Composto em Atkinson Hyperlegible e Cardo · nove temas de alto contraste ·
@@ -606,7 +651,7 @@ def paineis(paginas, pagina, ctx) -> str:
         f'<span class="amostra" data-theme="{c}" aria-hidden="true">Φ</span>'
         f'<span>{html.escape(nome)}' + (f'<span class="opcao-dica">{html.escape(d)}</span>' if d else "")
         + "</span></button>"
-        for c, nome, d in TEMAS
+        for c, nome, d in ((c, n, "padrão" if c == TEMA_PADRAO else d) for c, n, d in TEMAS)
     )
     fontes = "".join(
         f'<button class="opcao" type="button" data-escolha-fonte="{c}" aria-pressed="false">'
@@ -650,6 +695,13 @@ def dados_estruturados(neg) -> str:
         d["email"] = neg["email"]
     if neg.get("instagram"):
         d["sameAs"] = [f"https://www.instagram.com/{neg['instagram'].lstrip('@')}/"]
+    marca = neg.get("marca", {})
+    if marca.get("schema_horario"):
+        d["openingHours"] = marca["schema_horario"]
+    if neg.get("mapa_link"):
+        d["hasMap"] = neg["mapa_link"]
+    if marca.get("imagem_social"):
+        d["image"] = f"https://{neg['dominio']}/{marca['imagem_social']}"
     if neg.get("endereco"):
         d["address"] = {"@type": "PostalAddress", "streetAddress": rua(neg["endereco"]),
                         "addressLocality": neg["cidade"], "addressRegion": neg["uf"],
@@ -674,8 +726,18 @@ def montar_pagina(pagina, paginas, negocio, blocos, pendencias, hoje, extras) ->
     ld = dados_estruturados(negocio) if pagina["rota"] in ("/", "/contato") else ""
     icone = (f'<link rel="icon" href="{pre}icone.svg" type="image/svg+xml">'
              if extras["tem_icone"] else "")
+    classe_main = ' class="leitura"' if pagina.get("largura") == "leitura" else ""
+    # A imagem que aparece quando alguém cola o link no WhatsApp. Precisa de
+    # endereço absoluto: quem busca é o servidor do WhatsApp, não a página.
+    social = ""
+    img = negocio.get("marca", {}).get("imagem_social")
+    if img:
+        url_img = f"https://{negocio['dominio']}/{img}"
+        social = (f'<meta property="og:image" content="{url_img}">\n'
+                  '<meta name="twitter:card" content="summary_large_image">')
+    local_js = (f'<script src="{pre}local.js" defer></script>' if extras["tem_local_js"] else "")
     return f"""<!doctype html>
-<html lang="pt-BR" data-theme="sepia" data-fonte="atkinson">
+<html lang="pt-BR" data-theme="{extras['tema_padrao']}" data-tema-padrao="{extras['tema_padrao']}" data-fonte="atkinson">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -688,6 +750,7 @@ def montar_pagina(pagina, paginas, negocio, blocos, pendencias, hoje, extras) ->
 <meta property="og:title" content="{html.escape(titulo_aba)}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{canonica}">
+{social}
 <meta name="theme-color" content="{extras['cor_fundo']}">
 {icone}
 <link rel="preload" href="{pre}fontes/atkinson-hyperlegible-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -698,12 +761,13 @@ def montar_pagina(pagina, paginas, negocio, blocos, pendencias, hoje, extras) ->
 </head>
 <body>
 {barra_e_cabecalho(pagina, paginas, ctx)}
-<main id="conteudo">
+<main id="conteudo"{classe_main}>
 {corpo}
 </main>
 {rodape(paginas, pagina, ctx, hoje, extras["tem_acessibilidade"])}
 {paineis(paginas, pagina, ctx)}
 <script src="{pre}casca.js" defer></script>
+{local_js}
 </body>
 </html>
 """
@@ -720,11 +784,16 @@ def main():
     args = ap.parse_args()
 
     global STYLES, FONTES_ORIGEM, SITIO, CONTEUDO, PECAS, SAIDA, LOCAL_CSS
+    global LOCAL_JS, IMAGENS, MARCA_SVG, TEMA_PADRAO
     STYLES = args.app_leitura / "src" / "styles.css"
     FONTES_ORIGEM = args.app_leitura / "public" / "fonts"
     SITIO = args.sitio.resolve()
     CONTEUDO, PECAS, SAIDA = SITIO / "conteudo", SITIO / "pecas", SITIO / "site"
     LOCAL_CSS = SITIO / "casca" / "local.css"
+    LOCAL_JS = SITIO / "casca" / "local.js"
+    IMAGENS = SITIO / "imagens"
+    if (PECAS / "marca.svg").exists():
+        MARCA_SVG = (PECAS / "marca.svg").read_text(encoding="utf-8").strip()
     if not CONTEUDO.is_dir():
         sys.exit(f"ERRO: {SITIO} não parece um sítio — não achei conteudo/.")
 
@@ -738,6 +807,11 @@ def main():
     paginas = [p for p in todas if p.get("oculta", "nao") != "sim"]
 
     temas = ler_temas()
+    # O padrão é escolha do sítio; sem escolha, vale o do app-leitura.
+    tema_padrao = negocio.get("marca", {}).get("tema_padrao", temas["_padrao_do_app"])
+    if tema_padrao not in {c for c, _, _ in TEMAS}:
+        sys.exit(f"ERRO: [marca] tema_padrao = '{tema_padrao}' não é um dos nove temas.")
+    TEMA_PADRAO = tema_padrao
     medicoes = medir_temas(temas)
     hoje = date.today().strftime("%d/%m/%Y")
     # As peças do sítio viram marcadores: pecas/figura-lente.html → {{figura_lente}}
@@ -752,13 +826,17 @@ def main():
     for item in SAIDA.iterdir():
         shutil.rmtree(item) if item.is_dir() else item.unlink()
     copiar_fontes(SAIDA / "fontes")
-    estilo = (css_das_fontes() + "\n\n" + css_dos_temas(temas) + "\n\n"
+    estilo = (css_das_fontes() + "\n\n" + css_dos_temas(temas, tema_padrao) + "\n\n"
               + (CASCA / "base.css").read_text(encoding="utf-8"))
     if LOCAL_CSS.exists():
         estilo += ("\n\n/* ===== casca/local.css — só deste sítio ===== */\n"
                    + LOCAL_CSS.read_text(encoding="utf-8"))
     (SAIDA / "estilo.css").write_text(estilo, encoding="utf-8")
     shutil.copy2(CASCA / "casca.js", SAIDA / "casca.js")
+    if LOCAL_JS.exists():
+        shutil.copy2(LOCAL_JS, SAIDA / "local.js")
+    if IMAGENS.is_dir():
+        shutil.copytree(IMAGENS, SAIDA / "imagens")
     icone = PECAS / "icone.svg"
     if icone.exists():
         shutil.copy2(icone, SAIDA / "icone.svg")
@@ -769,8 +847,10 @@ def main():
     ESPEC["data_geracao"] = hoje
     extras = {
         "tem_icone": icone.exists(),
+        "tem_local_js": LOCAL_JS.exists(),
         "tem_acessibilidade": any(p["rota"] == "/acessibilidade" for p in paginas),
-        "cor_fundo": temas["sepia"].get("--color-bg", "#ffffff"),
+        "cor_fundo": temas[tema_padrao].get("--color-bg", "#ffffff"),
+        "tema_padrao": tema_padrao,
     }
     for p in todas:
         destino = caminho_de_saida(p["rota"])

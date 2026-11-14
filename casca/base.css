@@ -62,7 +62,8 @@ body{margin:0;background:var(--color-bg);color:var(--color-text);
 /* ===== Cabeçalho: a marca e o caminho ===== */
 .cabecalho{border-bottom:1px solid var(--color-border)}
 .cabecalho .fila{padding-top:1rem;padding-bottom:1rem;gap:1rem 2rem;flex-wrap:wrap}
-.marca{font-family:var(--fonte-titulo);font-size:1.6rem;line-height:1;
+.marca{display:inline-flex;align-items:center;gap:.6rem;
+  font-family:var(--fonte-titulo);font-size:1.6rem;line-height:1;
   color:var(--color-text);text-decoration:none;letter-spacing:.01em;white-space:nowrap}
 .marca em{font-style:italic;color:var(--color-accent)}
 .nav-principal{display:none;gap:1.6rem;margin-left:auto;flex-wrap:wrap}
@@ -75,10 +76,20 @@ body{margin:0;background:var(--color-bg);color:var(--color-text);
   .nav-principal{display:flex}
   .cabecalho .botao{margin-left:0}
 }
+/* No celular a marca e o botão cabem numa linha só: a barra não engrossa. */
+@media (max-width:30rem){
+  .cabecalho .fila{flex-wrap:nowrap;gap:.75rem;padding-top:.7rem;padding-bottom:.7rem}
+  .marca{font-size:1.25rem;gap:.4rem}
+  .cabecalho .botao{padding:.45rem .85rem;font-size:.9rem;min-height:2.75rem}
+}
 
 /* ===== Corpo ===== */
 main{max-width:var(--largura);margin:0 auto;padding:0 max(1rem,env(safe-area-inset-left)) 4rem}
 main > .chapeu:first-child{margin-top:3.5rem}
+/* Página de leitura (front matter `largura: leitura`): uma coluna só, no
+   centro, na medida do texto — em vez de texto à esquerda e vazio à direita. */
+main.leitura{max-width:46rem}
+main.leitura :is(h1,h2,h3,p,ul,ol,.nota){max-width:none}
 
 h1,h2,h3{font-family:var(--fonte-titulo);font-weight:400;line-height:1.15;
   text-wrap:balance;color:var(--color-text);max-width:var(--medida)}
@@ -114,13 +125,87 @@ a:hover{text-decoration-thickness:.15em}
 .icone-conversa{width:1.15em;height:1.15em;flex:none}
 
 /* ===== Herói ===== */
-.heroi{display:grid;gap:2rem;align-items:center;padding:2.5rem 0 3rem;
-  border-bottom:1px solid var(--color-border)}
+.heroi{display:grid;gap:2rem;align-items:center;padding:2.5rem 0 3rem}
 .heroi h1{font-size:clamp(2.3rem,1.5rem + 3.4vw,3.9rem);line-height:1.06;margin:.5rem 0 1.3rem}
 .heroi-texto > p:not(.chapeu){font-size:1.12rem}
 @media (min-width:56rem){
   .heroi{grid-template-columns:1.2fr 1fr;gap:3.5rem;padding:5rem 0 5.5rem}
 }
+
+/* ===== Faixa de tinta: o par texto/fundo do tema, invertido =====
+   Dá a uma seção o peso de uma capa sem inventar cor nova: o contraste é o
+   mesmo do texto corrido, medido, em qualquer um dos nove temas. O fundo
+   sangra até as bordas da janela por sombra + recorte, sem mexer no layout. */
+.faixa-tinta{--tinta:var(--color-text);--papel:var(--color-bg);--ui-foco:var(--papel);
+  background:var(--tinta);color:var(--papel);
+  box-shadow:0 0 0 100vmax var(--tinta);clip-path:inset(0 -100vmax)}
+.faixa-tinta :is(h1,h2,h3,p,li,figcaption,a,.chapeu){color:inherit}
+.faixa-tinta h2::before{background:currentColor}
+.faixa-tinta .botao{background:var(--papel);color:var(--tinta);border-color:var(--papel)}
+.faixa-tinta .botao-2{color:var(--papel);border-color:var(--papel)}
+/* O fecho: a mesma faixa, encerrando a página como a capa a abriu. */
+.fecho{margin-top:5rem;padding:4rem 0 4.5rem}
+.fecho h2{margin-top:0}
+.fecho .botoes{margin-bottom:0}
+main:has(> .fecho:last-child){padding-bottom:0}
+main:has(> .fecho:last-child) + .rodape{margin-top:0}
+
+/* ===== Prova: o número que fala por você ===== */
+.prova{display:flex;flex-wrap:wrap;gap:1.5rem 4rem;align-items:center;
+  padding:2rem 0;border-bottom:1px solid var(--color-border)}
+.prova-item{display:flex;align-items:center;gap:1.1rem}
+.prova-item p{margin:0;max-width:26rem;line-height:1.45}
+.prova-num{font-family:var(--fonte-titulo);font-size:3.2rem;line-height:1;white-space:nowrap}
+.estrelas{display:block;color:var(--color-accent);letter-spacing:.12em;font-size:1.1rem}
+
+/* ===== Serviços: lista numerada, com fio em vez de caixa ===== */
+.servicos{display:grid;gap:0 3.5rem;margin:2rem 0 1rem;counter-reset:servico;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr))}
+.servico{counter-increment:servico;position:relative;padding:1.5rem 0 1rem 3.4rem;
+  border-top:1px solid var(--color-borda-ui)}
+.servico::before{content:counter(servico,decimal-leading-zero);position:absolute;left:0;top:1.55rem;
+  font-family:var(--fonte-titulo);font-style:italic;font-size:1.3rem;line-height:1.15;
+  color:var(--color-accent)}
+.servico h3{font-weight:400;font-size:1.45rem}
+.servico p:last-child{margin-bottom:.4rem}
+
+/* ===== Figuras e a galeria de pares (antes e depois) ===== */
+figure{margin:0}
+figure img{display:block;max-width:100%;height:auto;border-radius:.3rem}
+figcaption{font-size:.85rem;color:var(--color-muted);margin-top:.45rem}
+.galeria{display:grid;gap:2.2rem 2.5rem;margin:2rem 0;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr))}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.par > p{display:contents}
+.par img{width:100%;aspect-ratio:2/1;object-fit:cover;border:1px solid var(--color-borda-ui)}
+.par figcaption{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+
+/* ===== Nota à margem e letra miúda ===== */
+.nota{margin:2rem 0;padding:1rem 1.25rem;border-left:3px solid var(--color-borda-ui);
+  background:var(--color-surface);max-width:var(--medida)}
+.nota p:last-child{margin-bottom:0}
+.miudo{font-size:.85rem;color:var(--color-muted)}
+
+/* ===== Formulário ===== */
+.formulario{display:none;gap:1.5rem;max-width:34rem;margin:2rem 0;padding:1.75rem clamp(1rem,4vw,2rem);
+  background:var(--color-surface);border:1px solid var(--color-borda-ui);border-radius:.75rem}
+.js .formulario{display:grid}
+.campo{margin:0;padding:0;border:0;min-width:0}
+.campo > label,.campo > legend{display:block;font-weight:700;margin:0 0 .45rem;padding:0}
+.campo input[type='text'],.campo textarea{width:100%;min-height:2.75rem;padding:.55rem .7rem;
+  font:inherit;color:var(--color-text);background:var(--color-bg);
+  border:2px solid var(--color-borda-ui);border-radius:.35rem}
+.campo textarea{resize:vertical}
+.campo > .escolha{display:flex;align-items:center;gap:.65rem;min-height:2.75rem;
+  margin:0;font-weight:400;cursor:pointer}
+.escolha input{width:1.25rem;height:1.25rem;flex:none;accent-color:var(--color-accent)}
+.opcional{font-weight:400;color:var(--color-muted)}
+.campo-erro{display:block;margin-top:.4rem;font-weight:700;color:var(--color-error,var(--color-text))}
+.campo-erro[hidden]{display:none}
+.campo-erro::before{content:"Atenção: "}
+.formulario .botoes{margin:0}
+.formulario button.botao{cursor:pointer}
+.formulario .miudo{margin:0}
 
 /* ===== Cartões ===== */
 .cartoes,.fichas{display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));
@@ -178,7 +263,7 @@ mark.pendente{background:var(--hl-bg,#f5d76e);color:var(--hl-fg,#000);padding:.0
 .rodape ul{list-style:none;padding:0;margin:0}
 .rodape li{margin:0 0 .3rem}
 .rodape p{margin:0 0 .5rem}
-.rodape .marca{display:inline-block;margin-bottom:.8rem}
+.rodape .marca{margin-bottom:.8rem}
 .colofao{max-width:var(--largura);margin:0 auto;padding:1.2rem max(1rem,env(safe-area-inset-left)) 2rem;
   border-top:1px solid var(--color-border);font-size:.85rem;color:var(--color-muted)}
 

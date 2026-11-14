@@ -18,7 +18,9 @@
   /* ---- tema e fonte (o <head> já aplicou antes da pintura; aqui só sincroniza) ---- */
   function porTema(t) { raiz.setAttribute('data-theme', t); gravar('tema', t); marcar('[data-escolha-tema]', 'data-escolha-tema', t); }
   function porFonte(f) { raiz.setAttribute('data-fonte', f); gravar('fonte', f); marcar('[data-escolha-fonte]', 'data-escolha-fonte', f); }
-  porTema(ler('tema', 'sepia'));
+  /* O tema com que o sítio abre é decisão dele: vem escrito no <html>. */
+  var TEMA_PADRAO = raiz.getAttribute('data-tema-padrao') || 'claro';
+  porTema(ler('tema', TEMA_PADRAO));
   porFonte(ler('fonte', 'atkinson'));
 
   /* ---- A− e A+: multiplicador sobre a letra do aparelho, nunca px fixo ---- */
@@ -86,6 +88,6 @@
     b.addEventListener('click', function () { porFonte(b.getAttribute('data-escolha-fonte')); });
   });
   document.getElementById('btn-restaurar').addEventListener('click', function () {
-    porTema('sepia'); porFonte('atkinson'); porEscala(1, true);
+    porTema(TEMA_PADRAO); porFonte('atkinson'); porEscala(1, true);
   });
 })();
