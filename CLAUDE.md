@@ -193,5 +193,11 @@ no `<body>` e site inteiro sem JavaScript; fontes locais (LEI 3); contraste
 medido na geração, inclusive sob protanopia, deuteranopia e tritanopia;
 `CNAME`, `robots.txt`, `sitemap.xml` e dados estruturados.
 
+**CSS e JS levam marca de versão** (`estilo.css?v=<hash>`, idem `casca.js` e
+`local.js`): o hash muda quando o conteúdo muda. Sem isso o navegador
+juntava HTML novo com CSS/JS antigos do cache — em 2026-11-15 o prisma
+ganhou a 7ª cor e ela abria fora de hora, e o toque para repetir "não
+funcionava", porque o celular ainda usava o `local.js` de antes.
+
 O `ESPEC` no topo do `gerar.py` espelha o `casca/base.css` — é o que a página
 `/acessibilidade` afirma. Mudou um, muda o outro: ela não pode mentir.

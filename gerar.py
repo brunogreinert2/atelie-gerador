@@ -29,6 +29,7 @@ Sem dependência: biblioteca padrão do Python 3.11+.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -805,7 +806,7 @@ def montar_pagina(pagina, paginas, negocio, blocos, pendencias, hoje, extras) ->
         url_img = f"https://{negocio['dominio']}/{img}"
         social = (f'<meta property="og:image" content="{url_img}">\n'
                   '<meta name="twitter:card" content="summary_large_image">')
-    local_js = (f'<script src="{pre}local.js" defer></script>' if extras["tem_local_js"] else "")
+    local_js = (f'<script src="{pre}local.js?v={extras["versao"].get("local.js", "")}" defer></script>' if extras["tem_local_js"] else "")
     return f"""<!doctype html>
 <html lang="pt-BR" data-theme="{extras['tema_padrao']}" data-tema-padrao="{extras['tema_padrao']}" {ATRIBUTOS_LEITURA}>
 <head>
@@ -826,7 +827,7 @@ def montar_pagina(pagina, paginas, negocio, blocos, pendencias, hoje, extras) ->
 <link rel="preload" href="{pre}fontes/atkinson-hyperlegible-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{pre}fontes/cardo-regular.woff2" as="font" type="font/woff2" crossorigin>
 <script>{CABECA_JS}</script>
-<link rel="stylesheet" href="{pre}estilo.css">
+<link rel="stylesheet" href="{pre}estilo.css?v={extras['versao']['estilo.css']}">
 {ld}
 </head>
 <body>
@@ -836,7 +837,7 @@ def montar_pagina(pagina, paginas, negocio, blocos, pendencias, hoje, extras) ->
 </main>
 {rodape(paginas, pagina, ctx, hoje, extras["tem_acessibilidade"])}
 {paineis(paginas, pagina, ctx)}
-<script src="{pre}casca.js" defer></script>
+<script src="{pre}casca.js?v={extras['versao']['casca.js']}" defer></script>
 {local_js}
 </body>
 </html>
@@ -921,6 +922,12 @@ def main():
     extras = {
         "tem_icone": icone.exists(),
         "tem_local_js": LOCAL_JS.exists(),
+        # Marca de versão no endereço do CSS e do JS: muda quando o conteúdo
+        # muda. Sem ela o navegador servia o estilo.css e o local.js ANTIGOS
+        # com o HTML novo (2026-11-15: o prisma ganhou a 7ª cor e ela abria
+        # fora de hora, porque o CSS guardado só conhecia seis).
+        "versao": {n: hashlib.sha1((SAIDA / n).read_bytes()).hexdigest()[:10]
+                   for n in ("estilo.css", "casca.js", "local.js") if (SAIDA / n).exists()},
         "tem_acessibilidade": any(p["rota"] == "/acessibilidade" for p in paginas),
         "cor_fundo": temas[tema_padrao].get("--color-bg", "#ffffff"),
         "tema_padrao": tema_padrao,
