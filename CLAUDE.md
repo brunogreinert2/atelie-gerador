@@ -138,10 +138,16 @@ sem moldura em 2,375. A fila da barra ocupa a tela inteira — antes tinha
 `max-width` em `rem` e Φ e Ξ andavam com o A+. Conferido com a letra a 1× e
 4×, em 320, 375, 920, 930, 1440 px: barra idêntica nas duas escalas.
 
-Em tela larga a barra CRESCE com a tela (nunca com o A+): `--k` na `.barra`
-multiplica o `--u` — 1,2 a partir de 104rem, 1,35 a partir de 118rem. No
+Em tela larga a barra e os painéis CRESCEM com a tela (nunca com o A+):
+`--k` no `:root` multiplica o `--u` da `.barra` e do `.painel` — 1,2 a partir de 104rem, 1,35 a partir de 118rem. No
 monitor de 1920 a medida do celular ficava tímida. Conferido em 1370, 1380,
 1660 e 1920 px.
+
+**As listas do Φ e do Ξ são texto, não moldura:** seguem o A+ (`1.2rem`,
+vezes o `--k`), e o painel alarga com a letra até a largura da tela. Antes
+mediam em `--u` e ficavam menores que a barra, sem zoom. O topo do painel
+continua moldura; a Aparência inteira também, de propósito — é ela que muda
+a letra, e precisa continuar alcançável com a letra em 256 px.
 
 O que sustenta o "nenhuma página rola de lado": `overflow-wrap:anywhere` no
 texto; filho de grade e de fila com `min-width:0`; título com teto pela

@@ -156,9 +156,9 @@ main,.rodape{overflow-wrap:anywhere}
 /* Tela larga, barra maior. No monitor de 1920 a barra do celular parecia
    tímida (Bruno, 2026-11-14). Cresce com a TELA, nunca com o A+: --k só
    muda por largura. Os degraus ficam onde tudo ainda cabe numa linha. */
-.barra{--u:calc(1rem / var(--escala) * var(--k,1))}
-@media (min-width:104rem){.barra{--k:1.2}}
-@media (min-width:118rem){.barra{--k:1.35}}
+.barra,.painel{--u:calc(1rem / var(--escala) * var(--k,1))}
+@media (min-width:104rem){:root{--k:1.2}}
+@media (min-width:118rem){:root{--k:1.35}}
 @media (max-width:30rem){
   .barra .fila{min-height:calc(var(--u) * 4.5);padding:0 max(calc(var(--u) * .625),env(safe-area-inset-left));gap:calc(var(--u) * .3125)}
   .barra .leitura-botoes{gap:calc(var(--u) * .3125)}
@@ -406,6 +406,17 @@ mark.pendente{background:var(--hl-bg,#f5d76e);color:var(--hl-fg,#000);padding:.0
 .amostra-peso[data-amostra-peso='medio']{-webkit-text-stroke:.5px currentColor}
 .amostra-peso[data-amostra-peso='grosso']{-webkit-text-stroke:1px currentColor}
 .painel .botao-2::after{content:none}
+/* Φ e Ξ: a lista é TEXTO, não moldura — segue o A+ (rem), com a mesma
+   letra do corpo e um pouco mais. Antes media em --u e ficava menor que a
+   própria barra, sem zoom nenhum (Bruno, 2026-11-14). O topo do painel
+   (título e ✕) continua moldura. O painel alarga junto com a letra até a
+   largura da tela. A Aparência fica em --u de propósito: é ela que muda a
+   letra, e precisa continuar alcançável com a letra em 256 px. */
+.painel-topo h2{font-size:calc(var(--u) * 1.6)}
+.painel:has(.painel-lista){width:min(max(calc(var(--u) * 34),24rem),calc(100vw - calc(var(--u) * 2)))}
+.painel-lista{font-size:calc(1.2rem * var(--k,1));line-height:1.35}
+.painel-lista a{padding:.55em .7em;border-radius:.3em}
+.painel-lista .n3 a{padding-left:1.7em;font-size:.93em}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;
