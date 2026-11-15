@@ -125,13 +125,40 @@ main,.rodape{overflow-wrap:anywhere}
 .nav-principal a[aria-current='page']{border-bottom-color:var(--color-accent);font-weight:700}
 .barra .botao{padding:calc(var(--u) * .5) calc(var(--u) * 1.1);font-size:calc(var(--u) * .95);white-space:nowrap;
   min-height:calc(var(--u) * 2.75);border-radius:calc(var(--u) * .4);gap:calc(var(--u) * .5)}
-@media (min-width:72rem){.nav-principal{display:flex}}
-@media (max-width:50rem){
+@media (min-width:80rem){.nav-principal{display:flex}}
+@media (max-width:58rem){
   .marca{margin-left:calc(var(--u) * .2);font-size:calc(var(--u) * 1.25)}
   .marca > span{display:none}
   .barra .botao{display:none}
 }
 @media (max-width:22rem){.barra .marca{display:none}}
+
+/* ===== As medidas do Pedra Angular (reader-header do app-leitura) =====
+   Tudo em --u: a barra fica do mesmo tamanho com qualquer A−/A+, e ocupa a
+   largura da tela inteira, como no app — Φ e Ξ não andam quando a letra
+   muda (antes a fila tinha max-width em rem e corria com o A+).
+   App: barra 4,875rem; A−/A+ 3,375 × 4rem, borda 2px na cor do texto;
+   Φ e Ξ sem moldura, a letra grega em 2,375rem. Celular (≤30rem): barra
+   4,5rem, botões 2,875 × 3,125rem — acima dos 44px da WCAG 2.5.5. */
+.barra .fila{max-width:none;min-height:calc(var(--u) * 4.875);
+  padding:0 max(calc(var(--u) * 1.5),env(safe-area-inset-left));gap:calc(var(--u) * 1)}
+.barra .leitura-botoes{gap:calc(var(--u) * .5)}
+.barra .ui-botao-barra{min-height:calc(var(--u) * 3.375);min-width:calc(var(--u) * 4);
+  border-radius:calc(var(--u) * .5);color:var(--color-text);font-size:calc(var(--u) * 1.3);padding:0 calc(var(--u) * .7)}
+.barra .ui-botao-barra .rotulo{font-size:calc(var(--u) * .95)}
+.barra .ui-botao-barra--grego{border-color:transparent;color:var(--color-accent);
+  font-size:calc(var(--u) * 2.375);min-width:calc(var(--u) * 2.75);padding:0 calc(var(--u) * .4)}
+.barra .ui-botao-barra[aria-expanded='true']{background:var(--color-accent);color:var(--color-bg);border-color:var(--color-accent)}
+.barra .marca{font-size:calc(var(--u) * 1.75)}
+.barra .nav-principal a{font-size:calc(var(--u) * 1.05)}
+.barra .botao{font-size:calc(var(--u) * 1.05);min-height:calc(var(--u) * 3.375);padding:0 calc(var(--u) * 1.3);border-radius:calc(var(--u) * .5)}
+@media (max-width:58rem){.barra .marca{font-size:calc(var(--u) * 1.25)}}
+@media (max-width:30rem){
+  .barra .fila{min-height:calc(var(--u) * 4.5);padding:0 max(calc(var(--u) * .625),env(safe-area-inset-left));gap:calc(var(--u) * .3125)}
+  .barra .leitura-botoes{gap:calc(var(--u) * .3125)}
+  .barra .ui-botao-barra{min-height:calc(var(--u) * 2.875);min-width:calc(var(--u) * 3.125);padding:0 calc(var(--u) * .4)}
+  .barra .ui-botao-barra--grego{min-width:calc(var(--u) * 2.75)}
+}
 
 /* ===== Corpo ===== */
 main{max-width:var(--largura);margin:0 auto;padding:0 var(--calha) calc(var(--m) * 4)}

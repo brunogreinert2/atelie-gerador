@@ -128,9 +128,15 @@ Medido em 375 px de largura, com a letra em 18, 36, 74 e 256 px: a barra tem
 **Uma barra só** (2026-11-14, pedido do Bruno): a Barra Angular e o
 cabeçalho viraram uma linha — Φ · marca · caminho · A− A+ Tema · ação · Ξ.
 Φ e Ξ ficam nas pontas (LEI 8); o que é do sítio mora entre eles. O que não
-cabe sai em ordem, nunca quebrando linha: abaixo de 72rem o caminho (fica no
-Φ); abaixo de 50rem o nome (fica o desenho) e a ação; abaixo de 22rem o
-desenho. Conferido em 320, 352, 375, 801, 1100, 1153 e 1440 px.
+cabe sai em ordem, nunca quebrando linha: abaixo de 80rem o caminho (fica no
+Φ); abaixo de 58rem o nome (fica o desenho) e a ação; abaixo de 22rem o
+desenho.
+
+As medidas são as do `.reader-header` do app-leitura, em `--u`: barra
+4,875 (celular 4,5), A−/A+/Tema 3,375 × 4 com borda na cor do texto, Φ e Ξ
+sem moldura em 2,375. A fila da barra ocupa a tela inteira — antes tinha
+`max-width` em `rem` e Φ e Ξ andavam com o A+. Conferido com a letra a 1× e
+4×, em 320, 375, 920, 930, 1440 px: barra idêntica nas duas escalas.
 
 O que sustenta o "nenhuma página rola de lado": `overflow-wrap:anywhere` no
 texto; filho de grade e de fila com `min-width:0`; título com teto pela
