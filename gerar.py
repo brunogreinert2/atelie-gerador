@@ -605,6 +605,13 @@ def marca_html(ctx) -> str:
             + (f" {resto}" if resto else "") + "</span></a>")
 
 
+def sem_acento(t: str) -> str:
+    """Chave de ordem alfabética do português: sem acento, sem caixa."""
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", t.casefold())
+                   if unicodedata.category(c) != "Mn")
+
+
 def barra_e_cabecalho(pagina, paginas, ctx) -> str:
     m = ctx.negocio.get("marca", {})
     nav = "".join(
@@ -677,7 +684,9 @@ def rodape(paginas, pagina, ctx, hoje, tem_acessibilidade) -> str:
 def paineis(paginas, pagina, ctx) -> str:
     mapa = "".join(
         f'<li><a href="{ctx.href(p["rota"])}"{" aria-current=\"page\"" if p["rota"] == pagina["rota"] else ""}>'
-        f'{html.escape(p["menu"])}</a></li>' for p in paginas
+        f'{html.escape(p["menu"])}</a></li>'
+        # Mapa em ordem alfabética (Bruno, 2026-11-14); o início fica em cima.
+        for p in sorted(paginas, key=lambda p: (p["rota"] != "/", sem_acento(p["menu"])))
     )
     temas = "".join(
         f'<button class="opcao" type="button" data-escolha-tema="{c}" aria-pressed="false">'
