@@ -125,7 +125,7 @@ main,.rodape{overflow-wrap:anywhere}
 .nav-principal a[aria-current='page']{border-bottom-color:var(--color-accent);font-weight:700}
 .barra .botao{padding:calc(var(--u) * .5) calc(var(--u) * 1.1);font-size:calc(var(--u) * .95);white-space:nowrap;
   min-height:calc(var(--u) * 2.75);border-radius:calc(var(--u) * .4);gap:calc(var(--u) * .5)}
-@media (min-width:80rem){.nav-principal{display:flex}}
+@media (min-width:86rem){.nav-principal{display:flex}}
 @media (max-width:58rem){
   .marca{margin-left:calc(var(--u) * .2);font-size:calc(var(--u) * 1.25)}
   .marca > span{display:none}
@@ -153,6 +153,12 @@ main,.rodape{overflow-wrap:anywhere}
 .barra .nav-principal a{font-size:calc(var(--u) * 1.05)}
 .barra .botao{font-size:calc(var(--u) * 1.05);min-height:calc(var(--u) * 3.375);padding:0 calc(var(--u) * 1.3);border-radius:calc(var(--u) * .5)}
 @media (max-width:58rem){.barra .marca{font-size:calc(var(--u) * 1.25)}}
+/* Tela larga, barra maior. No monitor de 1920 a barra do celular parecia
+   tímida (Bruno, 2026-11-14). Cresce com a TELA, nunca com o A+: --k só
+   muda por largura. Os degraus ficam onde tudo ainda cabe numa linha. */
+.barra{--u:calc(1rem / var(--escala) * var(--k,1))}
+@media (min-width:104rem){.barra{--k:1.2}}
+@media (min-width:118rem){.barra{--k:1.35}}
 @media (max-width:30rem){
   .barra .fila{min-height:calc(var(--u) * 4.5);padding:0 max(calc(var(--u) * .625),env(safe-area-inset-left));gap:calc(var(--u) * .3125)}
   .barra .leitura-botoes{gap:calc(var(--u) * .3125)}
