@@ -72,7 +72,7 @@ main,.rodape{overflow-wrap:anywhere}
    grande alarga a coluna e a página inteira passa a rolar de lado. */
 :is(.heroi,.prova,.prova-item,.servicos,.cartoes,.fichas,.galeria,.par,.rodape-grade,.botoes,.formulario,.passos ol) > *{min-width:0}
 /* A moldura: tamanho fixo, alheia ao A+ e às escolhas de leitura. */
-.barra,.cabecalho,.painel{font-size:var(--u);line-height:1.5;
+.barra,.painel{font-size:var(--u);line-height:1.5;
   letter-spacing:normal;word-spacing:normal;-webkit-text-stroke:0}
 
 .pular{position:absolute;left:-999rem;top:.5rem;z-index:100;padding:.6rem 1rem;
@@ -105,30 +105,33 @@ main,.rodape{overflow-wrap:anywhere}
 .ui-botao-barra .rotulo{font-size:calc(var(--u) * .8);font-weight:400}
 @media (max-width:30rem){.ui-botao-barra .rotulo{display:none}}
 
-/* ===== Cabeçalho: a marca e o caminho ===== */
-.cabecalho{border-bottom:1px solid var(--color-border)}
-.cabecalho .fila{padding-top:calc(var(--u) * 1);padding-bottom:calc(var(--u) * 1);gap:calc(var(--u) * 1) calc(var(--u) * 2);flex-wrap:wrap}
-.marca{display:inline-flex;align-items:center;gap:calc(var(--u) * .6);
-  font-family:var(--fonte-titulo);font-size:calc(var(--u) * 1.6);line-height:1;
+/* ===== Uma barra só: Φ · marca · caminho · A− A+ Tema · ação · Ξ =====
+   Φ fica na ponta esquerda e Ξ na direita, como em todo app (LEI 8); o que
+   é do sítio (marca, caminho, ação) mora entre eles. Uma linha só em
+   qualquer largura: a barra não engrossa. O que não cabe sai pela ordem —
+   primeiro o caminho (continua no Φ), no celular o nome (fica o desenho) e
+   a ação (a capa já tem o botão); no celular pequeno, o desenho também
+   (o Φ leva ao início). */
+.barra .fila{gap:calc(var(--u) * .5);padding-top:calc(var(--u) * .5);padding-bottom:calc(var(--u) * .5)}
+.leitura-botoes{display:inline-flex;align-items:center;gap:calc(var(--u) * .4)}
+.marca{display:inline-flex;align-items:center;gap:calc(var(--u) * .6);margin-left:calc(var(--u) * .5);
+  font-family:var(--fonte-titulo);font-size:calc(var(--u) * 1.6);line-height:1;min-width:0;
   color:var(--color-text);text-decoration:none;letter-spacing:.01em;white-space:nowrap}
 .marca em{font-style:italic;color:var(--color-accent)}
-.nav-principal{display:none;gap:calc(var(--u) * 1.6);margin-left:auto;flex-wrap:wrap}
-.nav-principal a{color:var(--color-text);text-decoration:none;font-size:calc(var(--u) * .95);
+.nav-principal{display:none;gap:calc(var(--u) * 1.4);flex-wrap:nowrap;margin-right:calc(var(--u) * .8)}
+.nav-principal a{color:var(--color-text);text-decoration:none;font-size:calc(var(--u) * .95);white-space:nowrap;
   padding:calc(var(--u) * .35) 0;border-bottom:2px solid transparent}
 .nav-principal a:hover{border-bottom-color:var(--color-borda-ui)}
 .nav-principal a[aria-current='page']{border-bottom-color:var(--color-accent);font-weight:700}
-.cabecalho .botao{margin-left:auto;padding:calc(var(--u) * .5) calc(var(--u) * 1.1);font-size:calc(var(--u) * .95);
+.barra .botao{padding:calc(var(--u) * .5) calc(var(--u) * 1.1);font-size:calc(var(--u) * .95);white-space:nowrap;
   min-height:calc(var(--u) * 2.75);border-radius:calc(var(--u) * .4);gap:calc(var(--u) * .5)}
-@media (min-width:52rem){
-  .nav-principal{display:flex}
-  .cabecalho .botao{margin-left:0}
+@media (min-width:72rem){.nav-principal{display:flex}}
+@media (max-width:50rem){
+  .marca{margin-left:calc(var(--u) * .2);font-size:calc(var(--u) * 1.25)}
+  .marca > span{display:none}
+  .barra .botao{display:none}
 }
-/* No celular a marca e o botão cabem numa linha só: a barra não engrossa. */
-@media (max-width:30rem){
-  .cabecalho .fila{flex-wrap:nowrap;gap:calc(var(--u) * .75);padding-top:calc(var(--u) * .7);padding-bottom:calc(var(--u) * .7)}
-  .marca{font-size:calc(var(--u) * 1.25);gap:calc(var(--u) * .4)}
-  .cabecalho .botao{padding:calc(var(--u) * .45) calc(var(--u) * .85);font-size:calc(var(--u) * .9);min-height:calc(var(--u) * 2.75)}
-}
+@media (max-width:22rem){.barra .marca{display:none}}
 
 /* ===== Corpo ===== */
 main{max-width:var(--largura);margin:0 auto;padding:0 var(--calha) calc(var(--m) * 4)}
@@ -377,6 +380,6 @@ mark.pendente{background:var(--hl-bg,#f5d76e);color:var(--hl-fg,#000);padding:.0
 }
 
 @media print{
-  .barra,.cabecalho .botao,.botoes,.painel,.pular{display:none !important}
+  .barra,.botoes,.painel,.pular{display:none !important}
   body{background:#fff;color:#000}
 }

@@ -621,23 +621,20 @@ def barra_e_cabecalho(pagina, paginas, ctx) -> str:
   <div class="fila">
     <a id="btn-phi" class="ui-botao-barra ui-botao-barra--grego" href="#mapa"
        aria-label="Mapa do site" aria-haspopup="dialog" aria-expanded="false">Φ</a>
+    {marca_html(ctx)}
     <span class="espaco"></span>
+    <nav class="nav-principal" aria-label="Principal">{nav}</nav>
+    <span class="leitura-botoes">
     <button id="btn-menos" class="ui-botao-barra so-com-js" type="button" aria-label="Diminuir letra">A&minus;</button>
     <button id="btn-mais" class="ui-botao-barra so-com-js" type="button" aria-label="Aumentar letra">A+</button>
     <button id="btn-tema" class="ui-botao-barra so-com-js" type="button" aria-label="Aparência: cores, fonte e espaçamento"
             aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">◐</span><span class="rotulo">Tema</span></button>
-    <span class="espaco"></span>
+    </span>
+    {cta}
     <button id="btn-xi" class="ui-botao-barra ui-botao-barra--grego so-com-js" type="button"
             aria-label="Sumário desta página" aria-haspopup="dialog" aria-expanded="false">Ξ</button>
   </div>
 </header>
-<div class="cabecalho">
-  <div class="fila">
-    {marca_html(ctx)}
-    <nav class="nav-principal" aria-label="Principal">{nav}</nav>
-    {cta}
-  </div>
-</div>
 <p id="aviso-corpo" class="pular" role="status" aria-live="polite" style="left:-999rem"></p>"""
 
 

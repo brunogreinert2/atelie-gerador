@@ -125,6 +125,13 @@ a barra tomava o campo de leitura que a pessoa aumentou a letra para ter.
 Medido em 375 px de largura, com a letra em 18, 36, 74 e 256 px: a barra tem
 61 px nas quatro, e nenhuma página rola de lado.
 
+**Uma barra só** (2026-11-14, pedido do Bruno): a Barra Angular e o
+cabeçalho viraram uma linha — Φ · marca · caminho · A− A+ Tema · ação · Ξ.
+Φ e Ξ ficam nas pontas (LEI 8); o que é do sítio mora entre eles. O que não
+cabe sai em ordem, nunca quebrando linha: abaixo de 72rem o caminho (fica no
+Φ); abaixo de 50rem o nome (fica o desenho) e a ação; abaixo de 22rem o
+desenho. Conferido em 320, 352, 375, 801, 1100, 1153 e 1440 px.
+
 O que sustenta o "nenhuma página rola de lado": `overflow-wrap:anywhere` no
 texto; filho de grade e de fila com `min-width:0`; título com teto pela
 largura da tela (`min(…, max(1.15rem, 13vw))`); e, na lista de serviços e nos
