@@ -4,7 +4,10 @@ A bancada que constrói os sítios do Ateliê. **Uma ferramenta, vários
 canteiros:** hoje o `ateliedeotica`, amanhã o `ateliedelivros`.
 
 Decisões que mandam aqui: `C:\Claude\negocio\PROPOSTA-duas-frentes.md`
-(seção 4) e `C:\Claude\NORMAS.md`.
+(seção 4) e `C:\Claude\portico\NORMAS.md`.
+
+Ferramentas do ecossistema: `C:\Claude\portico\ECOSSISTEMA.md`. Antes de
+escrever script novo, ver ali qual ferramenta já faz a tarefa (seção 2.2).
 
 ## Uso
 
