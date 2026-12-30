@@ -655,6 +655,9 @@ def rodape(paginas, pagina, ctx, hoje, tem_acessibilidade) -> str:
     )
     neg = ctx.negocio
     horario = f"<p>{html.escape(neg['horarios'])}</p>" if neg.get("horarios") else ""
+    # Sem endereço no negocio.toml (atendimento só com hora marcada ou a
+    # domicílio), o rodapé mostra só a cidade, e não marca pendência.
+    local = f"{ctx.campo('endereco')}<br>" if "endereco" in neg else ""
     colofao_link = (f' · <a href="{ctx.href("/acessibilidade")}">como este site foi feito</a>'
                     if tem_acessibilidade else "")
     return f"""<footer class="rodape">
@@ -671,7 +674,7 @@ def rodape(paginas, pagina, ctx, hoje, tem_acessibilidade) -> str:
       <h2 class="rodape-tit">Contato</h2>
       <p>{ctx.campo('whatsapp_legivel')}</p>
       <p>{ctx.campo('email')}</p>
-      <p>{ctx.campo('endereco')}<br>{html.escape(neg['cidade'])}/{html.escape(neg['uf'])}</p>
+      <p>{local}{html.escape(neg['cidade'])}/{html.escape(neg['uf'])}</p>
       <p>{ctx.campo('instagram')}</p>
       {horario}
     </div>
